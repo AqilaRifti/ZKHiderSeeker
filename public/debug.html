@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freighter Debug</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1e293b;
+            color: #fff;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background: #10b981; }
+        .error { background: #ef4444; }
+        .info { background: #3b82f6; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background: #10b981;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #059669;
+        }
+        pre {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Freighter Wallet Debug</h1>
+    
+    <div id="status"></div>
+    
+    <button onclick="checkFreighter()">Check Freighter</button>
+    <button onclick="connectWallet()">Connect Wallet</button>
+    <button onclick="location.reload()">Refresh Page</button>
+    
+    <h2>Detection Results:</h2>
+    <pre id="results">Waiting for check...</pre>
+    
+    <h2>Instructions:</h2>
+    <ol>
+        <li>Make sure Freighter extension is installed</li>
+        <li>Make sure it's enabled (check chrome://extensions)</li>
+        <li>Click "Check Freighter" button</li>
+        <li>If not found, try refreshing the page</li>
+    </ol>
+
+    <script>
+        let checkCount = 0;
+        const maxChecks = 30;
+        
+        function log(message, type = 'info') {
+            const status = document.getElementById('status');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = message;
+            status.appendChild(div);
+            console.log(message);
+        }
+        
+        function updateResults(data) {
+            document.getElementById('results').textContent = JSON.stringify(data, null, 2);
+        }
+        
+        function checkFreighter() {
+            checkCount++;
+            log(`Check attempt ${checkCount}/${maxChecks}`, 'info');
+            
+            const results = {
+                attempt: checkCount,
+                timestamp: new Date().toISOString(),
+                window_freighterApi: typeof window.freighterApi,
+                window_freighter: typeof window.freighter,
+                window_stellar: typeof window.stellar,
+                allFreighterKeys: Object.keys(window).filter(k => k.toLowerCase().includes('freighter')),
+                allStellarKeys: Object.keys(window).filter(k => k.toLowerCase().includes('stellar')),
+            };
+            
+            if (window.freighterApi) {
+                log('✅ Found window.freighterApi!', 'success');
+                results.freighterApi = {
+                    hasGetPublicKey: typeof window.freighterApi.getPublicKey === 'function',
+                    hasSignTransaction: typeof window.freighterApi.signTransaction === 'function',
+                    hasIsConnected: typeof window.freighterApi.isConnected === 'function',
+                    methods: Object.keys(window.freighterApi)
+                };
+            } else if (window.freighter) {
+                log('✅ Found window.freighter!', 'success');
+                results.freighter = {
+                    methods: Object.keys(window.freighter)
+                };
+            } else if (window.stellar) {
+                log('✅ Found window.stellar!', 'success');
+                results.stellar = {
+                    methods: Object.keys(window.stellar)
+                };
+            } else {
+                log('❌ No Freighter API found', 'error');
+                
+                if (checkCount < maxChecks) {
+                    log(`Retrying in 500ms... (${checkCount}/${maxChecks})`, 'info');
+                    setTimeout(checkFreighter, 500);
+                } else {
+                    log('❌ Failed after ' + maxChecks + ' attempts', 'error');
+                    log('Please check if Freighter is installed and enabled', 'error');
+                }
+            }
+            
+            updateResults(results);
+        }
+        
+        async function connectWallet() {
+            const api = window.freighterApi || window.freighter || window.stellar;
+            
+            if (!api) {
+                log('❌ No wallet API found. Run "Check Freighter" first.', 'error');
+                return;
+            }
+            
+            try {
+                log('🔗 Requesting connection...', 'info');
+                const publicKey = await api.getPublicKey();
+                log('✅ Connected! Public Key: ' + publicKey, 'success');
+                
+                updateResults({
+                    connected: true,
+                    publicKey: publicKey,
+                    timestamp: new Date().toISOString()
+                });
+            } catch (err) {
+                log('❌ Connection failed: ' + err.message, 'error');
+                updateResults({
+                    error: err.message,
+                    timestamp: new Date().toISOString()
+                });
+            }
+        }
+        
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            log('Page loaded, starting auto-check...', 'info');
+            setTimeout(checkFreighter, 1000);
+        });
+    </script>
+</body>
+</html>

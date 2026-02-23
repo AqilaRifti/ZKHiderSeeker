@@ -1,0 +1,27 @@
+{
+    "name": "ZK Hide & Seek WebSocket Server",
+    "description": "WebSocket server for ZK Hide & Seek multiplayer game on Stellar",
+    "repository": "https://github.com/yourusername/zk-hide-seek",
+    "services": [
+        {
+            "name": "websocket-server",
+            "rootDirectory": "server",
+            "buildCommand": "npm install",
+            "startCommand": "node index.js",
+            "env": {
+                "PORT": {
+                    "description": "Port for WebSocket server",
+                    "default": "8080"
+                },
+                "VITE_CONTRACT_ADDRESS": {
+                    "description": "Stellar smart contract address",
+                    "default": "CBP3BDYZVK6NQBDOE6YZWLA4UNVGBTO5GVBCZPQBK2OVRBGJQK56PW75"
+                },
+                "VITE_RPC_URL": {
+                    "description": "Stellar RPC endpoint",
+                    "default": "https://soroban-testnet.stellar.org"
+                }
+            }
+        }
+    ]
+}
